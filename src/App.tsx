@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import VisitorCounter from './VisitorCounter'
 
 type Language = 'en' | 'ko'
 type Verse = { verse: number; text: string }
@@ -170,7 +171,7 @@ function App() {
     </section> : <>
     <header className="topbar"><a className="wordmark" href="#top" aria-label="24 Days with Luke home"><span className="wordmark-star">✦</span> ADVENT <i>2026</i></a><div className="top-actions"><button className="music-toggle" onClick={toggleMusic} aria-label={musicPlaying ? t.musicOn : t.musicOff} aria-pressed={musicPlaying}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13M9 18c0 1.1-1.6 2-3.5 2S2 19.1 2 18s1.6-2 3.5-2S9 16.9 9 18Zm12-2c0 1.1-1.6 2-3.5 2S14 17.1 14 16s1.6-2 3.5-2S21 14.9 21 16Z" /></svg></button><div className="language" aria-label="Language"><button className={saved.language === 'en' ? 'selected' : ''} onClick={() => setLanguage('en')} aria-pressed={saved.language === 'en'}>EN</button><button className={saved.language === 'ko' ? 'selected' : ''} onClick={() => setLanguage('ko')} aria-pressed={saved.language === 'ko'}>KO</button></div></div></header>
 
-    <section className="intro" id="top"><div className="eyebrow"><span /> A LITTLE LIGHT FOR EVERY DAY <span /></div><h1>24 Days <em>with Luke</em></h1><p className="tagline">{t.subtitle}</p><p className="secondary">{t.secondary}</p></section>
+    <section className="intro" id="top"><div className="eyebrow"><span /> A LITTLE LIGHT FOR EVERY DAY <span /></div><h1>24 Days <em>with Luke</em></h1><p className="tagline">{t.subtitle}</p><p className="secondary">{t.secondary}</p><VisitorCounter language={saved.language} /></section>
 
     <section className={`village ${allOpen ? 'all-lit' : ''}`} aria-label={t.journey}>
       <div className="art"><div className="art-wash" /><div className="twinkle twinkle-a">✦</div><div className="twinkle twinkle-b">✧</div><div className="twinkle twinkle-c">✦</div>

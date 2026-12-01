@@ -22,14 +22,14 @@ npm run build
 npm run preview
 ```
 
-Vercel can build with `npm run build` and serve `dist`. No server or environment variables are required. Reading data is bundled with the site, so opening a chapter does not need an API call.
+Vercel builds the static app in `dist` and deploys the two small `/api` functions. Scripture is bundled, so reading chapters never requires the counter API. The counter needs the two server-only Upstash environment variables documented below; if they are absent, scripture reading still works and the counts remain unavailable.
 
 ## What is included
 
 - 24 numbered, date-gated windows over an original illustrated Christmas village.
 - A hinged shutter, amber window light, snowfall and small starlight effects; completed chapters stay lit.
 - Full Luke 1–24 in both languages, a chapter highlight, bilingual reflection prompts and a personal journal.
-- Completion progress, notes and language saved to browser LocalStorage only.
+- Completion progress, notes, language, music preference and an anonymous browser ID saved to browser LocalStorage only. Notes and reading progress never leave the device.
 - A Christmas Day message, independent of completion progress.
 - A 1080 × 1920 PNG verse card with the selected language and device share sheet or download fallback.
 - An optional, low-volume looping piano recording, started only after a visitor chooses the music option; the preference is saved locally. The audio is not preloaded before playback.
@@ -68,9 +68,47 @@ The village painting was generated specifically for this project from a written 
 
 Attribution: [Silent Night — Kevin MacLeod (incompetech.com)](https://commons.wikimedia.org/wiki/File:Silent_Night_(ISRC_USUAN1100075).mp3) · [Commons Ogg Vorbis file and MP3 transcode](https://commons.wikimedia.org/wiki/File:Silent_Night_(Kevin_MacLeod)_(ISRC_USUAN1100075).oga) · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
 
+## Anonymous visitor counter
+
+The small counter below the Advent greeting uses two Vercel Functions and one Upstash Redis database. It reports **unique browser IDs**, not unique people. On first use, the browser creates a random `crypto.randomUUID()` in LocalStorage; Redis stores only that ID in non-expiring Sets for the 2026 total, the current Seoul date, and (during Dec 1–24 only) the Advent-period unique count. There are no names, emails, notes, reading progress, or IP fields in the application's Redis data. Existing journal, progress, language, and music preferences remain local.
+
+The visit function runs one atomic Redis Lua command containing `SADD` and `SCARD`; duplicate submits and concurrent submits of the same UUID cannot add it twice. The server chooses the date using `Asia/Seoul`, ignores client dates, and never adds post-Dec-24 visits to the Advent-period set. The stats function returns only aggregate counts, never visitor IDs. It uses Redis REST directly (no Redis SDK), and its shared response is cached for up to 30 seconds, shortened to the next Seoul midnight. The browser polls once per 30 seconds while visible and refreshes when a background tab returns. On a Seoul date change it registers that browser for the new day once; ordinary stats reads do not register visits. After an API error it pauses periodic retries and tries again when the visitor returns to the tab.
+
+The Dec 24 celebration distinguishes **unique browsers during Dec 1–24** from the **sum of the 24 daily unique-browser counts**. It uses a lightweight CSS bar chart. On Dec 25 and later, these figures remain fixed; the all-time and current-day counters continue independently.
+
+### Create the free Upstash database
+
+1. Create an account at [Upstash](https://console.upstash.com/) and create one **Redis** database in a region near your Vercel deployment. Keep it on the Free plan; do not add a paid plan or enable paid upgrades.
+2. On the database page, copy its **REST URL** and **REST token**. The app uses the REST API over HTTPS; it does not use a Redis TCP connection.
+3. In the Vercel project, open **Settings → Environment Variables**. Add `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` for the environments you use (Production, Preview, and optionally Development), then redeploy. Both variables are server-only and must not use a `VITE_` prefix.
+4. For local Vercel Functions, link the project with the Vercel CLI and run `vercel env pull .env.local`, or copy `.env.example` to `.env.local` and fill the two values. `.env.local` is ignored by Git. `npm run dev` starts Vite only; use `vercel dev` to run the API routes locally.
+
+`/api/visit` accepts only a UUID v4 and a same-origin browser request. `/api/stats` is read-only and exposes aggregate counts. If Redis is unset, unavailable, or over quota, the API returns an unavailable response and the Bible reader, windows, music, and local journal continue to work. The UI shows an em dash until it receives real counts; it does not invent numbers.
+
+### Free usage and limits
+
+Verified against the providers' official pricing pages on **2026-12-01**:
+
+- [Upstash Redis Free](https://upstash.com/pricing/redis): one free database/account, 250 MB, 10 GB monthly bandwidth, and **500,000 Redis commands/month**. The 24-day stats snapshot needs 27 `SCARD` commands per uncached request. A POST uses one atomic `EVAL`; Upstash counts commands executed inside a script too, so budget up to 6 commands per visit during Dec 1–24 (and 5 outside that window). Pipelines reduce HTTP round trips, not Redis command usage. Redis data has no expiry, so the Advent totals persist; storage consists of one total Set, one per-day Set, and one Dec 1–24 Set.
+- [Vercel Hobby](https://vercel.com/docs/plans/hobby): free for personal, non-commercial projects; includes **1 million Function invocations/month**, 4 CPU-hours, and 360 GB-hours of provisioned memory. Hobby usage limits can throttle service after the included quota is exhausted; they do not turn this project into an auto-paid service. Each poll is an edge request even when the stats response is served from the CDN, so long-lived open tabs consume more of the Vercel request allowance. The intended use is brief visits and a small calendar audience, not guaranteed capacity for a sustained crowd of 10,000.
+- CDN caching reduces origin calls, but cache behavior can vary by edge region and traffic pattern. On Dec 24, a cache miss executes 27 Redis commands. Check the Upstash and Vercel usage dashboards during the event; if usage nears the free limit, disable only the counter by removing the server environment variables.
+
+Free quotas and terms can change. Re-check the linked provider pages before launch. This visitor counter is best-effort and is not a guaranteed zero-cost/high-availability analytics service.
+
+### Local checks
+
+```sh
+npm run test:visitor
+npx vercel dev
+```
+
+The first command runs an in-memory Redis REST mock. It checks first visit, same-ID retries, 20 concurrent duplicate requests, a second browser ID, a new Seoul day, the Dec 1–24 unique-versus-daily totals, API cache headers, invalid IDs, a foreign origin, and a quota-style API failure. It does **not** prove a real Upstash connection. For an end-to-end check, set local server environment variables, run `vercel dev`, then use a normal browser, refresh it, and open a private/incognito window: refresh should keep the same counts, while the private window should add one total ID. To test midnight without waiting, use the included date-boundary assertions (Dec 1 23:59:59 → Dec 2 00:00:00 KST). The actual hosted Redis connection can only be verified after you create the database and add its secrets.
+
+Anonymous UUIDs and an origin check deter accidental cross-site requests but cannot stop a person or bot from minting UUIDs and sending forged requests. With no accounts, CAPTCHA, or IP collection, exact person counts and comprehensive abuse prevention are not possible. Vercel/Upstash may separately process standard infrastructure request logs under their own policies.
+
 ## Stack and deployment
 
-React, TypeScript and Vite; CSS for motion, HTML Audio with a native Web Audio gain node for optional music, Canvas for the share image, and LocalStorage for preferences and progress. The village illustration, audio and scripture are static local assets. No backend, database, login or third-party runtime API is used.
+React, TypeScript and Vite; two small Vercel Node functions use the built-in `fetch` API to call Upstash Redis REST, with no added runtime package. CSS handles motion and the visitor chart, HTML Audio plus a native Web Audio gain node handles optional music, Canvas renders the share image, and LocalStorage stores preferences and personal reading data. The village illustration, audio, and scripture are bundled static assets. No Supabase, Firebase, relational database, separate server, account system, or personal-data upload is used.
 
 ## License
 
