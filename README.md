@@ -32,8 +32,8 @@ Vercel builds the static app in `dist` and deploys the two small `/api` function
 - Completion progress, notes, language, music preference and an anonymous browser ID saved to browser LocalStorage only. Notes and reading progress never leave the device.
 - A Christmas Day message, independent of completion progress.
 - A 1080 × 1920 PNG verse card with the selected language and device share sheet or download fallback.
-- An optional, low-volume looping piano recording, started only after a visitor chooses the music option; the preference is saved locally. The audio is not preloaded before playback.
-- A first-visit storybook introduction with a silent-start option, plus an on-page music toggle and attribution.
+- An optional three-song piano playlist with play/pause, previous/next, repeat, mute and volume controls; it starts only after a visitor chooses music and is not preloaded before playback.
+- A first-visit storybook introduction with a silent-start option, plus a small vintage-styled player popover and music credits.
 - Keyboard close/escape, visible focus, responsive reading panel and `prefers-reduced-motion` support.
 
 LocalStorage does not sync across devices or Instagram's in-app browser and can be cleared by the browser. Notes are not included in shared images. The card footer uses the current site's hostname; replace it with the production domain if the card should display a fixed canonical URL.
@@ -62,11 +62,19 @@ The Korean Society's reader shows Luke 17:36 as `(없음)` and its rights/transl
 
 The village painting was generated specifically for this project from a written art brief; the supplied images were visual references only. It is stored as `public/images/winter-village.jpg` (600 KB). Google Fonts loads Cormorant Garamond, DM Sans and Noto Serif KR; their respective font files are distributed under the [SIL Open Font License](https://openfontlicense.org/). If fonts cannot load, the page uses local serif and sans-serif fallbacks. No animation or image library is used.
 
-## Music attribution and license
+## Music Credits
 
-“Silent Night” — Kevin MacLeod (incompetech.com), piano recording, 2:11. The 2.35 MB Ogg Vorbis file is preferred; a 3.40 MB MP3 fallback is included for older Safari/WebKit versions without Ogg container support. Both are Wikimedia Commons transcodes, and the Commons source MP3 is 5.12 MB. The Commons file pages identify the recording as **CC BY 3.0**. The format was transcoded; the performance and content were not edited. Only the browser-selected format is fetched, and the audio is not preloaded. Playback begins only after a visitor chooses the music-enabled start button or enables music with the speaker control. A Web Audio gain fades it in to 16% and fades it out on request; it loops and can be turned off at any time.
+All three instrumental files are bundled under `public/audio/`; playback uses one HTML audio element and does not fetch music from a third-party host. Audio is not preloaded. Playback begins only after a user selects **Begin Your Journey** or presses Play. Music selection, volume, enabled state, mute, and repeat preference are saved separately from the reading/journal record in LocalStorage. Reloading never starts audio automatically.
 
-Attribution: [Silent Night — Kevin MacLeod (incompetech.com)](https://commons.wikimedia.org/wiki/File:Silent_Night_(ISRC_USUAN1100075).mp3) · [Commons Ogg Vorbis file and MP3 transcode](https://commons.wikimedia.org/wiki/File:Silent_Night_(Kevin_MacLeod)_(ISRC_USUAN1100075).oga) · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+| Track | Composer / recording | Source and license | Local file / changes |
+| --- | --- | --- | --- |
+| Silent Night | Franz Xaver Gruber; piano recording by Kevin MacLeod (incompetech.com) | [Wikimedia Commons file](https://commons.wikimedia.org/wiki/File:Silent_Night_(Kevin_MacLeod)_(ISRC_USUAN1100075).oga), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | `silent-night.mp3` is the Commons MP3 transcode; no performance edits. Source Ogg file retained as `silent-night.oga`. |
+| O Holy Night | Adolphe Adam; piano recording by Kevin MacLeod (incompetech.com) | [Wikimedia Commons file](https://commons.wikimedia.org/wiki/File:Oh_Holy_Night_(Kevin_MacLeod)_(ISRC_USUAN1100127).oga), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | `o-holy-night.oga`, Ogg Vorbis version from Commons, unchanged. |
+| Hark! The Herald Angels Sing | Felix Mendelssohn; piano arrangement/rendering from Hymn Commons | [Hymn Commons piano library](https://hymncommons.org/piano-hymn-library/) and [its public-domain statement](https://hymncommons.org/about/) | `hark-the-herald-angels-sing.mp3`, supplied MP3, unchanged. Hymn Commons states that its public-domain hymn arrangements and files are public domain. |
+
+The two Kevin MacLeod recordings are identified by Commons as piano solos with relaxed/calming mood and licensed under CC BY 3.0. The website gives attribution and a license link, and files may be redistributed with attribution. Hark's text and melody are public domain; the recording/arrangement is also offered by Hymn Commons as public domain. No license has been inferred for a file whose source did not state its terms.
+
+The former music gain cap of 16% caused the low perceived volume. The player now defaults to 75% and applies the slider through the existing Web Audio gain node (capped at 100% output), with a native audio-volume fallback if Web Audio is unavailable. This avoids adding gain above the decoded source level. The files were not re-encoded or loudness-normalized in this change; original mixes can still differ somewhat. iOS Safari and Instagram in-app audio controls can restrict software volume, so the player also advises using the device's physical volume buttons. The O Holy Night file is Ogg Vorbis; Safari's support depends on OS version, so older iOS versions may not decode that track.
 
 ## Anonymous visitor counter
 

@@ -5,8 +5,23 @@ type Language = 'en' | 'ko'
 type Verse = { verse: number; text: string }
 type Stored = { complete: number[]; notes: Record<number, string>; language: Language; begun: boolean; music: boolean }
 type ChapterCopy = { title: string; question: string }
+type TrackId = 'silent' | 'holy' | 'hark'
+type MusicSettings = { track: TrackId; volume: number; enabled: boolean; muted: boolean; repeat: boolean }
 
 const empty: Stored = { complete: [], notes: {}, language: 'en', begun: false, music: false }
+const musicKey = 'luke-advent-music-2026'
+const defaultMusic: MusicSettings = { track: 'silent', volume: 75, enabled: false, muted: false, repeat: true }
+const readMusic = (): MusicSettings => {
+  try {
+    const value = JSON.parse(localStorage.getItem(musicKey) || 'null') as Partial<MusicSettings> | null
+    return { track: value?.track === 'holy' || value?.track === 'hark' ? value.track : 'silent', volume: typeof value?.volume === 'number' ? Math.max(0, Math.min(100, value.volume)) : 75, enabled: value?.enabled === true, muted: value?.muted === true, repeat: value?.repeat !== false }
+  } catch { return defaultMusic }
+}
+const tracks: Record<TrackId, { en: string; ko: string; src: string }> = {
+  silent: { en: 'Silent Night', ko: '고요한 밤 거룩한 밤', src: '/audio/silent-night.mp3' },
+  holy: { en: 'O Holy Night', ko: '오 거룩한 밤', src: '/audio/o-holy-night.oga' },
+  hark: { en: 'Hark! The Herald Angels Sing', ko: '천사 찬송하기를', src: '/audio/hark-the-herald-angels-sing.mp3' },
+}
 const emptyScripture: Record<string, Verse[]> = {}
 const readStorage = (): Stored => {
   try {
@@ -15,9 +30,9 @@ const readStorage = (): Stored => {
   } catch { return empty }
 }
 
-const copy: Record<Language, { subtitle: string; secondary: string; journey: string; progress: (count: number) => string; chapter: string; verse: string; reflection: string; journal: string; placeholder: string; done: string; undo: string; share: string; close: string; locked: (day: number) => string; christmas: string; complete: string; version: string; noteSaved: string; begin: string; quiet: string; musicOn: string; musicOff: string; musicUnavailable: string }> = {
-  en: { subtitle: '24 chapters. 24 days. One beautiful story.', secondary: 'Make room for Him this Christmas.', journey: 'Your Advent journey', progress: count => `${count} of 24 chapters`, chapter: 'Chapter', verse: 'Verse of the day', reflection: 'A moment to reflect', journal: 'A little space for your thoughts', placeholder: 'What would you like to remember?', done: 'Mark as read', undo: 'Mark as unread', share: 'Share today’s verse', close: 'Close chapter', locked: d => `This window opens on December ${d}.`, christmas: 'A Christmas morning blessing', complete: 'The whole village is glowing. You made room for the story of Jesus.', version: 'World English Bible (WEB)', noteSaved: 'Your journal stays on this device.', begin: 'Begin Your Journey', quiet: 'Begin without music', musicOn: 'Turn music off', musicOff: 'Turn music on', musicUnavailable: 'Music could not play here. The reading calendar is still ready.' },
-  ko: { subtitle: '24장. 24일. 하나의 아름다운 이야기.', secondary: '이번 성탄, 그분을 위한 자리를 마련해요.', journey: '나의 말씀 여정', progress: count => `24장 중 ${count}장 읽음`, chapter: '누가복음', verse: '오늘의 핵심 구절', reflection: '잠시 묵상해 보세요', journal: '나만의 묵상 기록', placeholder: '마음에 남은 것을 적어 보세요.', done: '읽기 완료', undo: '읽기 완료 취소', share: '오늘의 말씀 공유하기', close: '말씀 닫기', locked: d => `12월 ${d}일에 창문이 열립니다.`, christmas: '성탄 아침의 축복', complete: '마을의 모든 불빛이 켜졌어요. 예수님의 이야기를 함께 걸어왔습니다.', version: '개역한글판 (1961)', noteSaved: '묵상은 이 기기에만 저장됩니다.', begin: '말씀 여정 시작하기', quiet: '음악 없이 시작하기', musicOn: '배경음악 끄기', musicOff: '배경음악 켜기', musicUnavailable: '이 브라우저에서 음악을 재생할 수 없지만 말씀은 계속 읽을 수 있어요.' },
+const copy: Record<Language, { subtitle: string; secondary: string; journey: string; progress: (count: number) => string; chapter: string; verse: string; reflection: string; journal: string; placeholder: string; done: string; undo: string; share: string; close: string; locked: (day: number) => string; christmas: string; complete: string; version: string; noteSaved: string; begin: string; quiet: string; musicOn: string; musicOff: string; musicUnavailable: string; musicTitle: string; play: string; pause: string; previous: string; next: string; repeat: string; muted: string; volume: string; deviceVolume: string; creator: string; season: string; musicCredits: string }> = {
+  en: { subtitle: '24 chapters. 24 days. One beautiful story.', secondary: 'Make room for Him this Christmas.', journey: 'Your Advent journey', progress: count => `${count} of 24 chapters`, chapter: 'Chapter', verse: 'Verse of the day', reflection: 'A moment to reflect', journal: 'A little space for your thoughts', placeholder: 'What would you like to remember?', done: 'Mark as read', undo: 'Mark as unread', share: 'Share today’s verse', close: 'Close chapter', locked: d => `This window opens on December ${d}.`, christmas: 'A Christmas morning blessing', complete: 'The whole village is glowing. You made room for the story of Jesus.', version: 'World English Bible (WEB)', noteSaved: 'Your journal stays on this device.', begin: 'Begin Your Journey', quiet: 'Begin without music', musicOn: 'Music player', musicOff: 'Music player', musicUnavailable: 'Music could not play here. The reading calendar is still ready.', musicTitle: 'Christmas Melodies', play: 'Play', pause: 'Pause', previous: 'Previous song', next: 'Next song', repeat: 'Repeat current song', muted: 'Mute', volume: 'Volume', deviceVolume: 'On iPhone or Instagram, use your device volume buttons if needed.', creator: 'Made with faith & love.', season: 'Advent 2026 · 24 Days with Luke', musicCredits: 'Music Credits' },
+  ko: { subtitle: '24장. 24일. 하나의 아름다운 이야기.', secondary: '이번 성탄, 그분을 위한 자리를 마련해요.', journey: '나의 말씀 여정', progress: count => `24장 중 ${count}장 읽음`, chapter: '누가복음', verse: '오늘의 핵심 구절', reflection: '잠시 묵상해 보세요', journal: '나만의 묵상 기록', placeholder: '마음에 남은 것을 적어 보세요.', done: '읽기 완료', undo: '읽기 완료 취소', share: '오늘의 말씀 공유하기', close: '말씀 닫기', locked: d => `12월 ${d}일에 창문이 열립니다.`, christmas: '성탄 아침의 축복', complete: '마을의 모든 불빛이 켜졌어요. 예수님의 이야기를 함께 걸어왔습니다.', version: '개역한글판 (1961)', noteSaved: '묵상은 이 기기에만 저장됩니다.', begin: '말씀 여정 시작하기', quiet: '음악 없이 시작하기', musicOn: '음악 플레이어', musicOff: '음악 플레이어', musicUnavailable: '이 브라우저에서 음악을 재생할 수 없지만 말씀은 계속 읽을 수 있어요.', musicTitle: '크리스마스 선율', play: '재생', pause: '일시정지', previous: '이전 곡', next: '다음 곡', repeat: '현재 곡 반복', muted: '음소거', volume: '볼륨', deviceVolume: 'iPhone 또는 Instagram에서는 기기 측면 음량 버튼을 사용해 주세요.', creator: '믿음과 사랑을 담아 만들었습니다.', season: '2026 대림절 · 누가복음과 함께하는 24일', musicCredits: '음원 출처' },
 }
 
 const chapters: Record<Language, ChapterCopy[]> = {
@@ -46,8 +61,11 @@ function App() {
   const [scripture, setScripture] = useState<Record<string, Verse[]>>(emptyScripture)
   const [active, setActive] = useState<number | null>(null)
   const [toast, setToast] = useState('')
+  const [music, setMusic] = useState<MusicSettings>(readMusic)
   const [musicPlaying, setMusicPlaying] = useState(false)
+  const [playerOpen, setPlayerOpen] = useState(false)
   const audioRef = useRef<HTMLAudioElement>(null)
+  const playerRef = useRef<HTMLDivElement>(null)
   const audioContextRef = useRef<AudioContext | null>(null)
   const gainRef = useRef<GainNode | null>(null)
   const fadeRef = useRef<number | null>(null)
@@ -59,6 +77,8 @@ function App() {
     document.documentElement.lang = saved.language
     try { localStorage.setItem('luke-advent-2026', JSON.stringify(saved)) } catch { /* storage is optional */ }
   }, [saved])
+
+  useEffect(() => { try { localStorage.setItem(musicKey, JSON.stringify(music)) } catch { /* storage is optional */ } }, [music])
 
   useEffect(() => {
     let current = true
@@ -73,7 +93,16 @@ function App() {
     return () => window.clearTimeout(timer)
   }, [toast])
 
-  useEffect(() => () => { if (fadeRef.current !== null) window.clearInterval(fadeRef.current); void audioContextRef.current?.close() }, [])
+  useEffect(() => () => { if (fadeRef.current !== null) window.clearTimeout(fadeRef.current); void audioContextRef.current?.close() }, [])
+
+  useEffect(() => {
+    if (!playerOpen) return
+    const onPointerDown = (event: PointerEvent) => { if (!playerRef.current?.contains(event.target as Node)) setPlayerOpen(false) }
+    const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') setPlayerOpen(false) }
+    document.addEventListener('pointerdown', onPointerDown)
+    window.addEventListener('keydown', onKeyDown)
+    return () => { document.removeEventListener('pointerdown', onPointerDown); window.removeEventListener('keydown', onKeyDown) }
+  }, [playerOpen])
 
   useEffect(() => {
     if (active === null) return
@@ -87,42 +116,87 @@ function App() {
   }, [active])
 
   const setLanguage = (language: Language) => setSaved(value => ({ ...value, language }))
-  const fadeMusic = (play: boolean) => {
+  const ensureAudioGraph = () => {
     const audio = audioRef.current
-    if (!audio) return
+    if (!audio) return false
     try {
       if (!audioContextRef.current) {
         audioContextRef.current = new AudioContext()
         gainRef.current = audioContextRef.current.createGain()
+        audio.volume = 1
         audioContextRef.current.createMediaElementSource(audio).connect(gainRef.current).connect(audioContextRef.current.destination)
       }
-    } catch { setToast(t.musicUnavailable); return }
-    if (fadeRef.current !== null) window.clearInterval(fadeRef.current)
+      return true
+    } catch { return true }
+  }
+  const setOutputGain = (target: number, seconds = 0) => {
+    const audio = audioRef.current
+    if (!audio) return
+    if (gainRef.current && audioContextRef.current) {
+      const now = audioContextRef.current.currentTime
+      gainRef.current.gain.cancelScheduledValues(now)
+      gainRef.current.gain.setValueAtTime(gainRef.current.gain.value, now)
+      if (seconds) gainRef.current.gain.linearRampToValueAtTime(target, now + seconds)
+      else gainRef.current.gain.setValueAtTime(target, now)
+    } else audio.volume = target
+  }
+  const stopMusic = () => {
+    const audio = audioRef.current
+    if (!audio) return
+    if (fadeRef.current !== null) window.clearTimeout(fadeRef.current)
     fadeRef.current = null
-    const fade = (target: number) => {
-      fadeRef.current = window.setInterval(() => {
-        const gain = gainRef.current!.gain.value
-        gainRef.current!.gain.setValueAtTime(Math.max(0, Math.min(.16, gain + (target > gain ? .012 : -.012))), audioContextRef.current!.currentTime)
-        if (gainRef.current!.gain.value === target) {
-          if (fadeRef.current !== null) window.clearInterval(fadeRef.current)
-          fadeRef.current = null
-          if (!target) { audio.pause(); setMusicPlaying(false) }
-        }
-      }, 90)
+    setOutputGain(0, .55)
+    fadeRef.current = window.setTimeout(() => { audio.pause(); setMusicPlaying(false); fadeRef.current = null }, 560)
+  }
+  const startTrack = (track: TrackId, reset = false) => {
+    const audio = audioRef.current
+    if (!audio || !ensureAudioGraph()) { setToast(t.musicUnavailable); return }
+    if (fadeRef.current !== null) window.clearTimeout(fadeRef.current)
+    fadeRef.current = null
+    if (reset || !audio.src.endsWith(tracks[track].src)) {
+      audio.pause()
+      audio.currentTime = 0
+      audio.src = tracks[track].src
+      audio.load()
     }
-    if (play) {
-      gainRef.current!.gain.setValueAtTime(0, audioContextRef.current!.currentTime)
-      void Promise.all([audioContextRef.current!.resume(), audio.play()]).then(() => { setMusicPlaying(true); fade(.16) }).catch(() => { audio.pause(); setMusicPlaying(false); setToast(t.musicUnavailable) })
-    } else fade(0)
+    audio.loop = music.repeat
+    setOutputGain(0)
+    void Promise.all([audioContextRef.current?.resume() || Promise.resolve(), audio.play()]).then(() => {
+      setMusicPlaying(true)
+      setOutputGain(music.muted ? 0 : music.volume / 100, .9)
+    }).catch(() => { audio.pause(); setMusicPlaying(false); setToast(t.musicUnavailable) })
   }
   const begin = (withMusic: boolean) => {
     setSaved(value => ({ ...value, begun: true, music: withMusic }))
-    if (withMusic) fadeMusic(true)
+    setMusic(value => ({ ...value, enabled: withMusic }))
+    if (withMusic) startTrack(music.track)
+    else stopMusic()
   }
-  const toggleMusic = () => {
-    const turnOn = !musicPlaying
-    setSaved(value => ({ ...value, music: turnOn }))
-    fadeMusic(turnOn)
+  const togglePlayback = () => {
+    const enabled = !musicPlaying
+    setMusic(value => ({ ...value, enabled }))
+    setSaved(value => ({ ...value, music: enabled }))
+    if (enabled) startTrack(music.track)
+    else stopMusic()
+  }
+  const selectTrack = (track: TrackId) => {
+    if (track === music.track && musicPlaying) return
+    setMusic(value => ({ ...value, track, enabled: true }))
+    setSaved(value => ({ ...value, music: true }))
+    startTrack(track, true)
+  }
+  const adjustVolume = (volume: number) => {
+    setMusic(value => ({ ...value, volume }))
+    setOutputGain(music.muted ? 0 : volume / 100, .12)
+  }
+  const toggleMute = () => {
+    const muted = !music.muted
+    setMusic(value => ({ ...value, muted }))
+    setOutputGain(muted ? 0 : music.volume / 100, .12)
+  }
+  const changeTrack = (offset: number) => {
+    const list: TrackId[] = ['silent', 'holy', 'hark']
+    selectTrack(list[(list.indexOf(music.track) + offset + list.length) % list.length])
   }
   const markRead = () => setSaved(value => ({ ...value, complete: value.complete.includes(active!) ? value.complete.filter(day => day !== active) : [...value.complete, active!].sort((a, b) => a - b) }))
   const saveNote = (note: string) => setSaved(value => ({ ...value, notes: { ...value.notes, [active!]: note } }))
@@ -163,13 +237,13 @@ function App() {
 
   return <main className="page">
     <div className="snow" aria-hidden="true" />
-    <audio ref={audioRef} preload="none" loop><source src="/audio/silent-night.oga" type="audio/ogg; codecs=vorbis" /><source src="/audio/silent-night.mp3" type="audio/mpeg" /></audio>
+    <audio ref={audioRef} preload="none" onEnded={() => { if (!music.repeat) { setMusicPlaying(false); setMusic(value => ({ ...value, enabled: false })) } }} />
     {!saved.begun ? <section className="welcome" id="top">
       <div className="welcome-top"><a className="wordmark" href="#top"><span className="wordmark-star">✦</span> ADVENT <i>2026</i></a><div className="language" aria-label="Language"><button className={saved.language === 'en' ? 'selected' : ''} onClick={() => setLanguage('en')} aria-pressed={saved.language === 'en'}>EN</button><button className={saved.language === 'ko' ? 'selected' : ''} onClick={() => setLanguage('ko')} aria-pressed={saved.language === 'ko'}>KO</button></div></div>
       <div className="welcome-copy"><span className="welcome-star">✧</span><p className="welcome-kicker">A CHRISTMAS STORYBOOK</p><h1>{saved.language === 'ko' ? '기다림의 계절,' : 'A season of'}<br /><em>{saved.language === 'ko' ? '빛을 따라' : 'wonder & light'}</em></h1><p>{saved.language === 'ko' ? '누가의 이야기를 따라, 성탄의 빛을 하나씩 밝혀 보세요.' : 'Follow Luke’s story and let the light return, one window at a time.'}</p><button className="begin-button" onClick={() => begin(true)}>{t.begin}<span>↗</span></button><button className="quiet-button" onClick={() => begin(false)}>{t.quiet}</button></div>
       <div className="welcome-foot"><span>LUKE 2:11</span><span>✦</span><span>{saved.language === 'ko' ? '큰 기쁨의 좋은 소식' : 'GOOD TIDINGS OF GREAT JOY'}</span></div><p className="music-credit welcome-credit"><a href="https://commons.wikimedia.org/wiki/File:Silent_Night_(ISRC_USUAN1100075).mp3" target="_blank" rel="noreferrer">Silent Night — Kevin MacLeod (incompetech.com)</a> · <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">CC BY 3.0</a> · Wikimedia Commons Ogg/MP3 transcodes</p>
     </section> : <>
-    <header className="topbar"><a className="wordmark" href="#top" aria-label="24 Days with Luke home"><span className="wordmark-star">✦</span> ADVENT <i>2026</i></a><div className="top-actions"><button className="music-toggle" onClick={toggleMusic} aria-label={musicPlaying ? t.musicOn : t.musicOff} aria-pressed={musicPlaying}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13M9 18c0 1.1-1.6 2-3.5 2S2 19.1 2 18s1.6-2 3.5-2S9 16.9 9 18Zm12-2c0 1.1-1.6 2-3.5 2S14 17.1 14 16s1.6-2 3.5-2S21 14.9 21 16Z" /></svg></button><div className="language" aria-label="Language"><button className={saved.language === 'en' ? 'selected' : ''} onClick={() => setLanguage('en')} aria-pressed={saved.language === 'en'}>EN</button><button className={saved.language === 'ko' ? 'selected' : ''} onClick={() => setLanguage('ko')} aria-pressed={saved.language === 'ko'}>KO</button></div></div></header>
+    <header className="topbar"><a className="wordmark" href="#top" aria-label="24 Days with Luke home"><span className="wordmark-star">✦</span> ADVENT <i>2026</i></a><div className="top-actions"><div className="music-control" ref={playerRef}><button className="music-toggle" onClick={() => setPlayerOpen(value => !value)} aria-label={t.musicTitle} aria-expanded={playerOpen} aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13M9 18c0 1.1-1.6 2-3.5 2S2 19.1 2 18s1.6-2 3.5-2S9 16.9 9 18Zm12-2c0 1.1-1.6 2-3.5 2S14 17.1 14 16s1.6-2 3.5-2S21 14.9 21 16Z" /></svg></button>{playerOpen && <section className="music-popover" role="dialog" aria-label={t.musicTitle}><div className="player-heading"><div><span className="player-kicker">ADVENT MUSIC</span><h2>{t.musicTitle}</h2></div><button className="player-close" onClick={() => setPlayerOpen(false)} aria-label={saved.language === 'ko' ? '닫기' : 'Close'}>×</button></div><div className="track-list">{(Object.keys(tracks) as TrackId[]).map(id => <button className={`track-option ${music.track === id ? 'current' : ''}`} key={id} onClick={() => selectTrack(id)} aria-current={music.track === id ? 'true' : undefined}><span className="track-state">{music.track === id && musicPlaying ? <span className="sound-wave"><i /><i /><i /></span> : <span className="track-note">♫</span>}</span><span>{tracks[id][saved.language]}</span></button>)}</div><div className="player-controls"><button onClick={() => changeTrack(-1)} aria-label={t.previous}>|‹</button><button className="main-play" onClick={togglePlayback} aria-label={musicPlaying ? t.pause : t.play}>{musicPlaying ? 'Ⅱ' : '▶'}</button><button onClick={() => changeTrack(1)} aria-label={t.next}>›|</button><button className={`repeat-button ${music.repeat ? 'active' : ''}`} onClick={() => { const repeat = !music.repeat; setMusic(value => ({ ...value, repeat })); if (audioRef.current) audioRef.current.loop = repeat }} aria-label={t.repeat} aria-pressed={music.repeat}>↻</button></div><div className="volume-row"><button className="mute-button" onClick={toggleMute} aria-label={music.muted ? (saved.language === 'ko' ? '음소거 해제' : 'Unmute') : t.muted} aria-pressed={music.muted}>{music.muted || music.volume === 0 ? '◖̸' : '◖))'}</button><label htmlFor="music-volume">{t.volume}</label><input id="music-volume" type="range" min="0" max="100" value={music.volume} onChange={event => adjustVolume(Number(event.target.value))} style={{ '--volume': `${music.volume}%` } as React.CSSProperties} /><output htmlFor="music-volume">{music.volume}%</output></div><p className="device-volume-note">{t.deviceVolume}</p></section>}</div><div className="language" aria-label="Language"><button className={saved.language === 'en' ? 'selected' : ''} onClick={() => setLanguage('en')} aria-pressed={saved.language === 'en'}>EN</button><button className={saved.language === 'ko' ? 'selected' : ''} onClick={() => setLanguage('ko')} aria-pressed={saved.language === 'ko'}>KO</button></div></div></header>
 
     <section className="intro" id="top"><div className="eyebrow"><span /> A LITTLE LIGHT FOR EVERY DAY <span /></div><h1>24 Days <em>with Luke</em></h1><p className="tagline">{t.subtitle}</p><p className="secondary">{t.secondary}</p><VisitorCounter language={saved.language} /></section>
 
@@ -185,7 +259,7 @@ function App() {
       <div className="village-caption"><span className="caption-star">✧</span><div><strong>{t.journey}</strong><small>{t.progress(saved.complete.length)}</small></div><div className="progress"><span style={{ width: `${(saved.complete.length / 24) * 100}%` }} /></div></div>
     </section>
 
-    <footer className="footer"><span>{saved.language === 'en' ? 'LUKE 2:11 · GOOD TIDINGS OF GREAT JOY' : '누가복음 2:11 · 큰 기쁨의 좋은 소식'}</span><span>{saved.language === 'en' ? 'BE STILL · BEHOLD' : '잠잠히 · 바라보다'}</span></footer><p className="music-credit"><a href="https://commons.wikimedia.org/wiki/File:Silent_Night_(ISRC_USUAN1100075).mp3" target="_blank" rel="noreferrer">Silent Night — Kevin MacLeod (incompetech.com)</a> · <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">CC BY 3.0</a> · Wikimedia Commons Ogg/MP3 transcodes</p>
+    <footer className="footer"><span>{saved.language === 'en' ? 'LUKE 2:11 · GOOD TIDINGS OF GREAT JOY' : '누가복음 2:11 · 큰 기쁨의 좋은 소식'}</span><span>{saved.language === 'en' ? 'BE STILL · BEHOLD' : '잠잠히 · 바라보다'}</span></footer><div className="music-credits"><details><summary>{t.musicCredits}</summary><ul><li>Silent Night — Franz Xaver Gruber · piano recording by Kevin MacLeod (incompetech.com) · <a href="https://commons.wikimedia.org/wiki/File:Silent_Night_(Kevin_MacLeod)_(ISRC_USUAN1100075).oga" target="_blank" rel="noopener noreferrer">Wikimedia Commons source</a> · <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC BY 3.0</a>. MP3 transcode; no performance edits.</li><li>O Holy Night — Adolphe Adam · piano recording by Kevin MacLeod (incompetech.com) · <a href="https://commons.wikimedia.org/wiki/File:Oh_Holy_Night_(Kevin_MacLeod)_(ISRC_USUAN1100127).oga" target="_blank" rel="noopener noreferrer">Wikimedia Commons source</a> · <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC BY 3.0</a>. Ogg Vorbis format; unchanged.</li><li>Hark! The Herald Angels Sing — Felix Mendelssohn · Hymn Commons piano arrangement/rendering · <a href="https://hymncommons.org/piano-hymn-library/" target="_blank" rel="noopener noreferrer">Hymn Commons piano library</a> · Public Domain as stated by Hymn Commons.</li></ul></details></div><div className="maker-credit"><p>{t.creator}</p><a className="instagram-link" href="https://www.instagram.com/itsordinarysky/" target="_blank" rel="noopener noreferrer" aria-label="Instagram @itsordinarysky"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r=".7" className="instagram-dot" /></svg>@itsordinarysky</a><small>{t.season}</small></div>
 
     {active !== null && <div className="overlay" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setActive(null) }}><section className="reader" role="dialog" aria-modal="true" aria-labelledby="reader-title" onKeyDown={event => { if (event.key !== 'Tab') return; const items = event.currentTarget.querySelectorAll<HTMLElement>('button, textarea'); const first = items[0]; const last = items[items.length - 1]; if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus() } else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus() } }}><button className="close" onClick={() => setActive(null)} aria-label={t.close}>×</button><div className="reader-top"><span>{saved.language === 'ko' ? '12월' : 'DECEMBER'} {String(active).padStart(2,'0')} <i>·</i> {t.chapter.toUpperCase()} {active}</span><div className="reader-meta"><div className="language reader-language" aria-label="Language"><button className={saved.language === 'en' ? 'selected' : ''} onClick={() => setLanguage('en')} aria-pressed={saved.language === 'en'}>EN</button><button className={saved.language === 'ko' ? 'selected' : ''} onClick={() => setLanguage('ko')} aria-pressed={saved.language === 'ko'}>KO</button></div><span className="read-count">{saved.complete.length} / 24</span></div></div><div className="reader-scroll"><div className="reader-star">✧</div><h2 id="reader-title">{chapters[saved.language][active - 1].title}</h2><p className="translation">{t.version}</p>{!chapterData || !verse ? <p className="scripture" aria-live="polite">{saved.language === 'ko' ? '말씀을 불러오는 중…' : 'Opening the chapter…'}</p> : <><div className="scripture">{chapterData.map(line => <p key={line.verse} className={line.verse === verse.verse ? 'highlight' : ''}><sup>{line.verse}</sup>{line.text}</p>)}</div><div className="verse-feature"><span>{t.verse} &nbsp;·&nbsp; {saved.language === 'ko' ? '누가복음' : 'LUKE'} {active}:{verse.verse}</span><blockquote>{verse.text}</blockquote></div></>}<div className="reflection"><span>{t.reflection}</span><p>{chapters[saved.language][active - 1].question}</p></div><label className="journal"><span>{t.journal}</span><textarea value={saved.notes[active] || ''} onChange={event => saveNote(event.target.value)} placeholder={t.placeholder} rows={3} /><small>{t.noteSaved}</small></label><button className={`complete-button ${saved.complete.includes(active) ? 'is-complete' : ''}`} onClick={markRead}>{saved.complete.includes(active) ? t.undo : t.done}<span>✦</span></button>{verse && <button className="share-button" onClick={() => void share(active, verse)}><span>↗</span>{t.share}</button>}</div></section></div>}
 
