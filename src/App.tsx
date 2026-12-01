@@ -123,8 +123,14 @@ function App() {
       if (!audioContextRef.current) {
         audioContextRef.current = new AudioContext()
         gainRef.current = audioContextRef.current.createGain()
+        const compressor = audioContextRef.current.createDynamicsCompressor()
+        compressor.threshold.value = -24
+        compressor.knee.value = 12
+        compressor.ratio.value = 4
+        compressor.attack.value = .004
+        compressor.release.value = .25
         audio.volume = 1
-        audioContextRef.current.createMediaElementSource(audio).connect(gainRef.current).connect(audioContextRef.current.destination)
+        audioContextRef.current.createMediaElementSource(audio).connect(compressor).connect(gainRef.current).connect(audioContextRef.current.destination)
       }
       return true
     } catch { return true }
@@ -136,8 +142,9 @@ function App() {
       const now = audioContextRef.current.currentTime
       gainRef.current.gain.cancelScheduledValues(now)
       gainRef.current.gain.setValueAtTime(gainRef.current.gain.value, now)
-      if (seconds) gainRef.current.gain.linearRampToValueAtTime(target, now + seconds)
-      else gainRef.current.gain.setValueAtTime(target, now)
+      const mastered = Math.min(3, target * 3)
+      if (seconds) gainRef.current.gain.linearRampToValueAtTime(mastered, now + seconds)
+      else gainRef.current.gain.setValueAtTime(mastered, now)
     } else audio.volume = target
   }
   const stopMusic = () => {
